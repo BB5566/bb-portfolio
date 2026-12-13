@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, computed } from 'vue'
+import { onMounted, onUnmounted, ref, computed, defineAsyncComponent } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import ErrorBoundary from '@/components/ErrorBoundary.vue'
-import CustomCursor from '@/components/CustomCursor.vue'
 import GlobalBackground from '@/components/GlobalBackground.vue'
+
+// 自訂游標用到 gsap，要顯示時才載入：紙色首頁不顯示，就不必預載整包動畫庫
+const CustomCursor = defineAsyncComponent(() => import('@/components/CustomCursor.vue'))
 
 // 自訂游標只在前台、且有滑鼠的裝置顯示；後台 admin 與觸控裝置用原生游標
 const route = useRoute()
 const hasFinePointer =
   typeof window === 'undefined' || !window.matchMedia('(pointer: coarse)').matches
 const isPaper = computed(() => route.meta.paper === true)
+// 路由還沒解析完時 meta 是空的，別在那一瞬間把深色頁的游標與背景先載進來
+const isDark = computed(() => route.matched.length > 0 && !isPaper.value)
 const showCustomCursor = computed(
-  () => hasFinePointer && !route.path.startsWith('/admin') && !isPaper.value
+  () => hasFinePointer && !route.path.startsWith('/admin') && isDark.value
 )
 
 // 紙色頁面捲過頭時露出的底色也要是紙色，不是全站預設的深色
@@ -41,7 +45,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :class="{ 'is-paper': isPaper }">
     <a href="#main-content" class="skip-to-content">跳至主要內容</a>
 
     <!-- 頁面滾動進度條 -->
@@ -57,7 +61,7 @@ onUnmounted(() => {
     />
 
     <!-- 四周壓暗只給深色頁；紙色頁換頁空檔會露出一圈灰 -->
-    <GlobalBackground v-if="!isPaper" />
+    <GlobalBackground v-if="isDark" />
     <CustomCursor v-if="showCustomCursor" />
     <LoadingSpinner />
     <ErrorBoundary>
@@ -125,6 +129,22 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
+/* 紙色版頁面：NProgress 與無障礙跳轉按鈕改回暖紅與紙墨 */
+.app.is-paper .skip-to-content {
+  background: #1b1916;
+  color: #f4efe6;
+}
+
+body:has(.app.is-paper) #nprogress .bar {
+  background: #b83a2a !important;
+}
+
+body:has(.app.is-paper) #nprogress .peg {
+  box-shadow:
+    0 0 10px #b83a2a,
+    0 0 5px #b83a2a !important;
+}
+
 /* NProgress Styling */
 #nprogress .bar {
   background: var(--volt) !important;
@@ -161,6 +181,23 @@ onUnmounted(() => {
 .scale-leave-to {
   opacity: 0;
   transform: scale(1.05);
+}
+
+.sheet-enter-active,
+.sheet-leave-active {
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.sheet-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.sheet-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 
 /* Reduced Motion Support */

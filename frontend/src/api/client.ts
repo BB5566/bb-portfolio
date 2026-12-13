@@ -67,6 +67,8 @@ export const apiCache = new ApiCache()
 // 錯誤重試配置
 const MAX_RETRIES = 3
 const RETRY_DELAY = 1000 // 1 秒
+// 只重試冪等請求，避免 POST/寫入被重複執行
+const RETRYABLE_METHODS = ['get', 'head', 'options']
 
 // 創建 axios 實例
 const client: AxiosInstance = axios.create({
@@ -116,9 +118,11 @@ async function retryRequest(error: AxiosError): Promise<AxiosResponse> {
 
   config.retryCount = config.retryCount || 0
 
-  // 只對網絡錯誤或 5xx 錯誤重試
+  // 只對冪等方法的網絡錯誤或 5xx 錯誤重試
+  const method = (config.method || 'get').toLowerCase()
   const shouldRetry =
-    !error.response || (error.response.status >= 500 && error.response.status < 600)
+    RETRYABLE_METHODS.includes(method) &&
+    (!error.response || (error.response.status >= 500 && error.response.status < 600))
 
   if (config.retryCount >= MAX_RETRIES || !shouldRetry) {
     return Promise.reject(error)

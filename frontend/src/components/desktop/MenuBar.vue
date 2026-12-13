@@ -51,6 +51,7 @@
       </div>
 
       <span class="menubar__app">{{ activeAppName }}</span>
+      <button type="button" class="menubar__back" @click="goHome">← 回主站</button>
       <span class="menubar__item menubar__item--ghost">檔案</span>
       <span class="menubar__item menubar__item--ghost">編輯</span>
       <span class="menubar__item menubar__item--ghost">顯示方式</span>
@@ -239,6 +240,27 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 
+.menubar__back {
+  padding: 0.2rem 0.55rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--os-chrome-border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.menubar__back:hover,
+.menubar__back:focus-visible {
+  background: var(--volt);
+  border-color: var(--volt);
+  color: var(--ink);
+  outline: none;
+}
+
 .menubar__dropdown {
   position: absolute;
   top: calc(100% + 5px);
@@ -329,6 +351,10 @@ onUnmounted(() => {
   .menubar__app {
     display: block;
     order: 1;
+  }
+
+  .menubar__back {
+    order: 0;
   }
 
   .menubar__item--ghost {

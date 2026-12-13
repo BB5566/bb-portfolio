@@ -11,15 +11,15 @@
       <div class="grid">
         <div>
           <ol class="timeline">
-            <li v-for="exp in experiences" :key="exp.id">
+            <li v-for="(exp, i) in experiences" :key="exp.id" ref="expEls" :style="{ '--stagger': `${Math.min(i, 4) * 80}ms` }">
               <time>{{ period(exp.start_date, exp.end_date, exp.is_current) }}</time>
               <h3>{{ exp.position }}</h3>
               <p class="company">{{ exp.company }}</p>
               <p v-if="exp.description" class="desc">{{ exp.description }}</p>
               <ul v-if="exp.achievements?.length" class="achievements">
-                <li v-for="line in exp.achievements.slice(0, SHOWN)" :key="line">{{ line }}</li>
+                <li v-for="line in exp.achievements.slice(0, shown)" :key="line">{{ line }}</li>
               </ul>
-              <!-- 超過 4 條的收起來，想細看的人再展開 -->
+              <!-- 桌機超過 4 條、手機超過 2 條的收起來，想細看的人再展開 -->
               <details v-if="moreOf(exp).length" class="more">
                 <summary>其他 {{ moreOf(exp).length }} 項成果</summary>
                 <ul class="achievements">
@@ -31,7 +31,7 @@
         </div>
 
         <!-- 右欄：技能＋學歷，桌機跟著捲，左邊經歷再長也不會留一大塊空白 -->
-        <div class="side">
+        <div ref="sideEl" class="side">
           <div class="skills">
             <div v-for="(items, group) in skills" :key="group" class="group">
               <h4>{{ group }}</h4>
@@ -53,6 +53,29 @@
               </li>
             </ul>
           </template>
+
+          <h3 class="sub">證書</h3>
+          <p class="cert-lead">Anthropic Academy 課程結業證書 {{ certCount }} 張（2026/11）</p>
+          <ul class="certs">
+            <li v-for="c in devCerts.slice(0, 4)" :key="c.id">
+              <a :href="certUrl(c.id)" target="_blank" rel="noopener">{{ c.title }}</a>
+            </li>
+          </ul>
+          <details class="more">
+            <summary>其他 {{ certCount - 4 }} 張</summary>
+            <h4 class="cert-group">開發與工具</h4>
+            <ul class="certs">
+              <li v-for="c in devCerts.slice(4)" :key="c.id">
+                <a :href="certUrl(c.id)" target="_blank" rel="noopener">{{ c.title }}</a>
+              </li>
+            </ul>
+            <h4 class="cert-group">AI 素養（AI Fluency）</h4>
+            <ul class="certs">
+              <li v-for="c in fluencyCerts" :key="c.id">
+                <a :href="certUrl(c.id)" target="_blank" rel="noopener">{{ c.title }}</a>
+              </li>
+            </ul>
+          </details>
         </div>
       </div>
     </ProofFrame>
@@ -60,21 +83,48 @@
 </template>
 
 <script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useIsMobile } from '@/composables/useIsMobile'
 import type { Education, Experience } from '@/types/models'
 import { getDatePeriod } from '@/utils/date'
 import ProofFrame from './ProofFrame.vue'
+import { certCount, certUrl, devCerts, fluencyCerts } from './certs'
+import { observeReveal } from './proofMotion'
 
-defineProps<{
+const props = defineProps<{
   experiences: Experience[]
   education: Education[]
   skills: Record<string, string[]>
 }>()
 
-// 每段經歷先列幾條成果，其餘收進「其他 N 項」
-const SHOWN = 4
-const moreOf = (exp: Experience) => exp.achievements?.slice(SHOWN) ?? []
+// 每段經歷先列幾條成果，其餘收進「其他 N 項」。
+// 手機一條成果就佔四五行，現職 4 條加說明要滑 700px，手機先列 2 條
+const isMobile = useIsMobile()
+const shown = computed(() => (isMobile.value ? 2 : 4))
+const moreOf = (exp: Experience) => exp.achievements?.slice(shown.value) ?? []
 const period = (start: string, end: string | null, isCurrent: boolean) =>
   getDatePeriod(start, end, isCurrent, 'dot')
+
+const expEls = ref<HTMLElement[]>([])
+const sideEl = ref<HTMLElement>()
+let stopReveal: (() => void) | null = null
+
+const setupReveal = () => {
+  stopReveal?.()
+  const els: Element[] = [...expEls.value]
+  if (sideEl.value) els.push(sideEl.value)
+  stopReveal = observeReveal(els)
+}
+
+onMounted(setupReveal)
+watch(
+  () => props.experiences.length,
+  async () => {
+    await nextTick()
+    setupReveal()
+  }
+)
+onBeforeUnmount(() => stopReveal?.())
 </script>
 
 <style scoped>
@@ -220,9 +270,43 @@ time {
   color: var(--ink-2);
 }
 
+.cert-lead {
+  margin: 0 0 8px;
+  font-size: var(--fs-ui);
+  color: var(--ink-2);
+}
+
+.certs {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+}
+
+.certs a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+
+.certs a:hover {
+  text-decoration-color: currentColor;
+}
+
+.cert-group {
+  margin: 12px 0 4px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
 /* ── 技能 ── */
-/* 桌機而且視窗夠高（右欄約 700px）才跟著捲，矮螢幕會切到學歷 */
-@media (min-width: 901px) and (min-height: 800px) {
+/* 桌機而且視窗夠高（右欄加證書約 990px）才跟著捲，矮螢幕會切到下面 */
+@media (min-width: 901px) and (min-height: 1040px) {
   .side {
     position: sticky;
     top: 24px;
@@ -267,6 +351,29 @@ time {
   .education li {
     grid-template-columns: 1fr;
     gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .timeline > li[data-reveal-ready='true'],
+  .side[data-reveal-ready='true'] {
+    transition:
+      opacity 0.55s var(--ease) var(--stagger, 0ms),
+      transform 0.55s var(--ease) var(--stagger, 0ms);
+  }
+
+  .timeline > li[data-reveal-ready='true']::before {
+    transition: transform 0.45s var(--ease) calc(var(--stagger, 0ms) + 80ms);
+  }
+
+  .timeline > li[data-reveal-ready='true']:not([data-revealed='true']),
+  .side[data-reveal-ready='true']:not([data-revealed='true']) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  .timeline > li[data-reveal-ready='true']:not([data-revealed='true'])::before {
+    transform: scale(0.4);
   }
 }
 </style>

@@ -137,7 +137,7 @@ export function drawHalftone(
  * 回傳清除函式。
  */
 export function startDrift(el: HTMLElement): () => void {
-  const MAX = 0.3
+  const MAX = 0.36
   let speed = 0
   let mis = 0
   let raf = 0
@@ -149,7 +149,7 @@ export function startDrift(el: HTMLElement): () => void {
 
   const tick = () => {
     mis += (speed - mis) * 0.25
-    speed *= 0.82
+    speed *= 0.85
     if (mis > 0.004 || speed > 0.004) {
       el.style.setProperty('--mis', mis.toFixed(3))
       raf = requestAnimationFrame(tick)
@@ -168,7 +168,7 @@ export function startDrift(el: HTMLElement): () => void {
     const t = performance.now()
     if (lastX !== null && t > lastT) {
       const v = Math.hypot(e.clientX - lastX, e.clientY - lastY) / (t - lastT)
-      bump((v - 1.2) / 6) // 慢慢移不會動，甩一下才錯位
+      bump((v - 0.35) / 5) // 自然移經首屏即可感受柔和套色回饋，靜止後對準歸 0
     }
     lastX = e.clientX
     lastY = e.clientY
@@ -179,7 +179,7 @@ export function startDrift(el: HTMLElement): () => void {
     const v = Math.abs(window.scrollY - lastScroll) / Math.max(1, t - lastScrollT)
     lastScroll = window.scrollY
     lastScrollT = t
-    bump((v - 0.8) / 8)
+    bump((v - 0.5) / 7)
   }
 
   window.addEventListener('pointermove', onPointer, { passive: true })
@@ -190,4 +190,54 @@ export function startDrift(el: HTMLElement): () => void {
     if (raf) cancelAnimationFrame(raf)
     el.style.removeProperty('--mis')
   }
+}
+
+
+// ── 捲動進場 ─────────────────────────────────────────────
+
+/**
+ * 觀察元素進入視窗時加上 data-revealed="true"；偏好減少動態或無 IntersectionObserver 時直接顯示。
+ * 回傳清除函式。
+ */
+export function observeReveal(
+  elements: Iterable<Element>,
+  onEnter?: (el: Element) => void
+): () => void {
+  const list = Array.from(elements).filter(Boolean)
+  if (!list.length) return () => {}
+
+  const reduced =
+    typeof window === 'undefined' ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    !('IntersectionObserver' in window)
+
+  if (reduced) {
+    for (const el of list) {
+      el.setAttribute('data-revealed', 'true')
+      onEnter?.(el)
+    }
+    return () => {}
+  }
+
+  for (const el of list) {
+    el.setAttribute('data-reveal-ready', 'true')
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.setAttribute('data-revealed', 'true')
+        onEnter?.(entry.target)
+        observer.unobserve(entry.target)
+      }
+    },
+    { threshold: 0.14, rootMargin: '0px 0px -6% 0px' }
+  )
+
+  for (const el of list) {
+    observer.observe(el)
+  }
+
+  return () => observer.disconnect()
 }

@@ -309,23 +309,30 @@ body.desktop-os-active {
 }
 
 /* === Scrollbar === */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+/* 標準寫法（Chrome 121、Firefox、Safari 26.2 起）；舊版 Safari 才走下面的 -webkit- 備援 */
+html {
+  scrollbar-color: var(--primary-dark) var(--bg);
 }
 
-::-webkit-scrollbar-track {
-  background: var(--bg);
-}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: var(--primary-dark);
-  border: 2px solid var(--bg);
-  border-radius: 0;
-}
+  ::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
+  ::-webkit-scrollbar-thumb {
+    background: var(--primary-dark);
+    border: 2px solid var(--bg);
+    border-radius: 0;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+  }
 }
 
 /* ============================================

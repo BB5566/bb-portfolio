@@ -20,6 +20,7 @@ class ProjectResource extends JsonResource
             'technologies' => $this->technologies,
             'features' => $this->features,
             'case_study' => $this->case_study,
+            'showcase' => $this->showcase,
             'is_published' => $this->is_published,
             'sort_order' => $this->sort_order,
             'category' => $this->whenLoaded('category', fn () => [

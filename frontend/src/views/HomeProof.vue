@@ -19,6 +19,10 @@
       />
       <!-- 個人資料還沒回來時先佔住第一屏 -->
       <div v-else-if="!profileStore.error" class="hero-placeholder" aria-busy="true"></div>
+      <ProofWall
+        v-if="projectStore.publishedProjects.length"
+        :projects="projectStore.publishedProjects"
+      />
       <ProofWorks
         v-if="projectStore.publishedProjects.length"
         :projects="projectStore.publishedProjects"
@@ -34,11 +38,18 @@
         :email="profile.email"
         :location="profile.location"
         :github-url="githubUrl"
+        :linkedin-url="profile.linkedin"
         :resume-url="resumeUrl"
       />
     </main>
 
-    <nav v-if="profile?.hero_proof" class="dock" :class="{ early: !pastHero }" aria-label="工具列">
+    <nav
+      v-if="profile?.hero_proof"
+      class="dock"
+      :class="{ early: hideDock }"
+      :aria-hidden="hideDock"
+      aria-label="工具列"
+    >
       <!-- 首屏已經有同一顆按鈕，捲過首屏才出現 -->
       <button v-if="pastHero" type="button" class="quick" @click="openSheet">60 秒看重點</button>
       <button
@@ -78,6 +89,7 @@ import { useGtag } from '@/plugins/gtag'
 import { useProfileStore } from '@/stores/profile'
 import { useProjectStore } from '@/stores/projects'
 import ProofHero from '@/components/proof/ProofHero.vue'
+import ProofWall from '@/components/proof/ProofWall.vue'
 import ProofWorks from '@/components/proof/ProofWorks.vue'
 import ProofBuild from '@/components/proof/ProofBuild.vue'
 import ProofShip from '@/components/proof/ProofShip.vue'
@@ -94,16 +106,23 @@ const stats = computed(() => profile.value?.highlights ?? [])
 const resumeUrl = computed(() => profile.value?.resume_url || RESUME_URL)
 const githubUrl = computed(() => profile.value?.github || 'https://github.com/BB5566')
 
-// 底部工具列的「60 秒看重點」：捲過大半個首屏才出現
+// 底部工具列：捲過首屏才出現；進到聯絡區（#ship）時自動隱藏以免遮擋送出按鈕，開著 Q&A 時保留
 const pastHero = ref(false)
+const nearContact = ref(false)
 const onScroll = () => {
   pastHero.value = window.scrollY > window.innerHeight * 0.6
+  const ship = document.getElementById('ship')
+  nearContact.value = ship ? ship.getBoundingClientRect().top < window.innerHeight - 120 : false
 }
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll, { passive: true })
 })
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onScroll)
+})
 
 const sheet = useTemplateRef<InstanceType<typeof QuickSheet>>('sheet')
 const { trackEvent } = useGtag()
@@ -112,6 +131,7 @@ const openSheet = () => {
   sheet.value?.open()
 }
 const qaOpen = ref(false)
+const hideDock = computed(() => !pastHero.value || (nearContact.value && !qaOpen.value))
 
 // 給招募者的連結 ?for=recruiter：一進來就打開「60 秒看重點」
 const route = useRoute()
@@ -203,18 +223,16 @@ onMounted(async () => {
   margin-right: 6px;
 }
 
-/* 手機／平板首屏下緣是頭像，工具列捲過首屏才出現，免得蓋住 */
+/* 首屏已經有「60 秒看重點」，工具列捲過首屏才出現，免得蓋住首屏的字 */
 .dock {
   transition:
     opacity 0.25s ease,
     visibility 0.25s;
 }
 
-@media (max-width: 900px) {
-  .dock.early {
-    opacity: 0;
-    visibility: hidden;
-  }
+.dock.early {
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* 桌機放右下角，才不會蓋住首屏的數字 */

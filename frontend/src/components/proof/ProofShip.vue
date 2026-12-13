@@ -16,6 +16,7 @@
             <a class="btn primary" :href="resumeUrl" target="_blank" rel="noopener">履歷 PDF</a>
             <a class="btn" :href="RESUME_EN_URL" target="_blank" rel="noopener">English</a>
             <a class="btn" :href="githubUrl" target="_blank" rel="noopener">GitHub</a>
+            <a v-if="linkedinUrl" class="btn" :href="linkedinUrl" target="_blank" rel="noopener">LinkedIn</a>
           </div>
           <p v-if="location" class="loc">{{ location }}</p>
         </div>
@@ -29,12 +30,12 @@
       <footer class="foot">
         <span>© {{ year }} Bob Tsou · bb-made.com</span>
         <!-- 正式站 Lighthouse 12 實測（手機量 3 次取中位數）；改版後要重量再改這行 -->
-        <span>本站 Lighthouse 實測 2026-11-09：手機效能 89・無障礙 100｜桌機效能 99</span>
+        <span>本站 Lighthouse 實測 2026-11-13：手機效能 90・無障礙 100｜桌機效能 99</span>
         <RouterLink class="egg" to="/os" title="Portfolio OS">⌘ /os</RouterLink>
       </footer>
 
       <!-- 收尾的版權頁：滿版字標，像印刷品最後一頁 -->
-      <ProofWordmark class="footmark" />
+      <div ref="footEl" class="footmark"><ProofWordmark :mis="footMis" /></div>
       <p class="colophon">
         <span>設計與前端：Bob Tsou</span>
         <span>Vue 3＋TypeScript・Laravel</span>
@@ -46,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import ContactForm from '@/components/ContactForm.vue'
 import ProofFrame from './ProofFrame.vue'
@@ -56,10 +58,39 @@ defineProps<{
   email: string | null
   location: string | null
   githubUrl: string
+  linkedinUrl?: string | null
   resumeUrl: string
 }>()
 
 const year = new Date().getFullYear()
+const footEl = ref<HTMLElement>()
+const footMis = ref(4)
+
+const updateFootMis = () => {
+  const el = footEl.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const vh = window.innerHeight || 1
+  const span = Math.max(rect.height + 120, 1)
+  const progress = Math.min(1, Math.max(0, (vh - rect.top) / span))
+  footMis.value = Math.round((1 - progress) * 14 * 10) / 10
+}
+
+let listening = false
+onMounted(() => {
+  if (typeof window === 'undefined') return
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  updateFootMis()
+  window.addEventListener('scroll', updateFootMis, { passive: true })
+  window.addEventListener('resize', updateFootMis, { passive: true })
+  listening = true
+})
+
+onBeforeUnmount(() => {
+  if (!listening) return
+  window.removeEventListener('scroll', updateFootMis)
+  window.removeEventListener('resize', updateFootMis)
+})
 </script>
 
 <style scoped>
@@ -161,7 +192,8 @@ const year = new Date().getFullYear()
 
 .screen :deep(.form-input),
 .screen :deep(.form-textarea) {
-  border-color: var(--rule);
+  /* 輸入框的邊要跟白卡分得出來（WCAG 非文字對比 3:1）；--rule 只有 1.5:1 */
+  border-color: var(--ink-2);
   background: var(--paper);
   color: var(--ink);
 }

@@ -19,6 +19,8 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* 字級只用這幾階（首屏大標另計）。mark 給打樣標記（aria-hidden）與產線示範裡的模擬文件；要讀的字最小 13px。
      完整規則見 repo 根目錄的 DESIGN.md */
+  /* scene：作品頁場景大標（遊戲介紹頁那種一段一句大字），只用在 ProofScenes */
+  --fs-scene: clamp(30px, 4.2vw, 56px);
   --fs-big: clamp(28px, 3vw, 44px);
   --fs-h2: clamp(26px, 2.6vw, 36px);
   --fs-lead: clamp(16px, 1.25vw, 18px);
@@ -63,5 +65,140 @@
 @media (max-width: 640px) {
   .proof-page .wrap {
     width: calc(100% - 40px);
+  }
+}
+
+/* ── 樣張桌：墨色長條，上下緣郵票齒孔。首頁作品牆、作品頁截圖區共用；一頁只放一條 ── */
+.proof-page .ink-band {
+  --hole: 7px;
+  --gap: 22px;
+
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  -webkit-mask:
+    radial-gradient(circle var(--hole) at 50% 0, #0000 98%, #000) top / var(--gap) 51% repeat-x,
+    radial-gradient(circle var(--hole) at 50% 100%, #0000 98%, #000) bottom / var(--gap) 51%
+      repeat-x;
+  mask:
+    radial-gradient(circle var(--hole) at 50% 0, #0000 98%, #000) top / var(--gap) 51% repeat-x,
+    radial-gradient(circle var(--hole) at 50% 100%, #0000 98%, #000) bottom / var(--gap) 51%
+      repeat-x;
+}
+
+/* ── 樣張：白邊印出來、上緣貼一條膠帶、微微歪著（--tilt）。滑過或 Tab 進來就擺正浮起 ── */
+.proof-page .print {
+  position: relative;
+  display: block;
+  padding: 8px 8px 0;
+  border: 0;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 22%);
+  transform: rotate(var(--tilt, 0deg));
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease);
+}
+
+.proof-page .ink-band .print {
+  box-shadow: 0 6px 14px rgb(0 0 0 / 35%);
+}
+
+.proof-page .print::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -10px;
+  left: 50%;
+  width: 56px;
+  height: 20px;
+  background: rgb(217 211 199 / 85%);
+  transform: translateX(-50%) rotate(calc(var(--tilt, 0deg) * -2));
+}
+
+/* 墨色桌面上膠帶用紙色，才看得到 */
+.proof-page .ink-band .print::before {
+  background: rgb(245 241 233 / 72%);
+}
+
+.proof-page .print:hover,
+.proof-page .print:focus-visible {
+  z-index: 1;
+  transform: translateY(-6px) rotate(0deg) scale(1.03);
+  box-shadow: 0 14px 28px rgb(0 0 0 / 30%);
+}
+
+.proof-page .print-label {
+  display: block;
+  padding: 8px 2px 10px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proof-page .print,
+  .proof-page .print:hover,
+  .proof-page .print:focus-visible {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* 專色樣張：圖印成白邊樣張、微微歪著，後面墊一塊錯開的專色實地（像另一個色版）。
+   作品頁場景與首頁精選共用。外層 .spot-fig 要有 --spot；色塊畫在外層（不畫在歪掉的圖裡），才不會蓋到白邊 */
+.proof-page .spot-fig {
+  position: relative;
+  margin: 0;
+}
+
+.proof-page .spot-fig::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--spot);
+  transform: translate(18px, 18px);
+  transition:
+    transform 0.65s var(--ease),
+    opacity 0.65s var(--ease);
+}
+
+.proof-page .spot-fig.left::before {
+  transform: translate(-18px, 18px);
+}
+
+.proof-page .spot-plate {
+  position: relative;
+  display: block;
+  padding: 10px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgb(21 22 26 / 0.12);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.4s var(--ease);
+}
+
+.proof-page .spot-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 900px) {
+  .proof-page .spot-fig::before,
+  .proof-page .spot-fig.left::before {
+    transform: translate(10px, 10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proof-page .spot-fig::before,
+  .proof-page .spot-plate {
+    transition: none;
   }
 }

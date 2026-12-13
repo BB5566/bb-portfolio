@@ -304,8 +304,8 @@ const handleMoveDown = async (index: number) => {
 
 const saveSortOrder = async (projectList: Project[]) => {
   try {
-    const ids = projectList.map((p) => p.id)
-    await client.post('/admin/projects/batch-sort', { ids })
+    const items = projectList.map((p, i) => ({ id: p.id, sort_order: i }))
+    await client.post('/admin/projects/batch-sort', { items })
     await loadProjects()
     ElMessage.success('排序已更新')
   } catch {

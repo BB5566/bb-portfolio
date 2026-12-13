@@ -5,7 +5,7 @@
  *
  * 重出圖片後 OG_VERSION 要換新，後端 ProjectShareController::OG_VERSION 也要一起換（邊緣快取一天）。
  */
-export const OG_VERSION = '20261111a'
+export const OG_VERSION = '20261213a'
 
 export function projectShareImage(slug: string, siteUrl = 'https://bb-made.com'): string {
   return `${siteUrl}/og/${slug}.jpg?v=${OG_VERSION}`

@@ -42,6 +42,12 @@ const PLATES = [
   font-size: 200px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .wordmark text {
+    transition: transform 0.12s linear;
+  }
+}
+
 .c {
   fill: var(--cy);
   mix-blend-mode: multiply;

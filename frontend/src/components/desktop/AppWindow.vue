@@ -338,24 +338,34 @@ onUnmounted(stopDrag)
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  --scrollbar-thumb: rgba(225, 193, 110, 0.25);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-.win__body::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+/* 舊版 Safari 備援：不支援 scrollbar-color 時才用 -webkit- 寫法 */
+@supports not (scrollbar-color: auto) {
+  .win__body {
+    scrollbar-width: auto;
+  }
 
-.win__body::-webkit-scrollbar-track {
-  background: transparent;
-}
+  .win__body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-.win__body::-webkit-scrollbar-thumb {
-  background: rgba(225, 193, 110, 0.25);
-  border-radius: 4px;
-}
+  .win__body::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-.win__body::-webkit-scrollbar-thumb:hover {
-  background: rgba(225, 193, 110, 0.45);
+  .win__body::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .win__body::-webkit-scrollbar-thumb:hover {
+    background: rgba(225, 193, 110, 0.45);
+  }
 }
 
 @media (max-width: 768px) {

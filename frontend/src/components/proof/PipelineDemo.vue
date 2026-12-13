@@ -1043,7 +1043,10 @@ button:focus-visible {
   font-family: var(--mono);
   font-size: var(--fs-mark);
   color: var(--screen-muted);
-  transition: all 0.3s;
+  transition:
+    color 0.3s,
+    background-color 0.3s,
+    border-color 0.3s;
 }
 
 .local i {
