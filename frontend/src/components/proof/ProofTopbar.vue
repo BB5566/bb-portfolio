@@ -23,6 +23,7 @@
     <div v-show="menuOpen" id="proof-mobile-menu" class="mobile-menu" @click="menuOpen = false">
       <nav class="wrap mobile-links" aria-label="手機主選單">
         <slot />
+        <a :href="resumeUrl" target="_blank" rel="noopener">履歷 PDF</a>
       </nav>
     </div>
   </header>
@@ -131,7 +132,8 @@ const menuOpen = ref(false)
 }
 
 @media (max-width: 640px) {
-  .nav :slotted(a.hide-sm) {
+  .nav :slotted(a.hide-sm),
+  .nav .pill {
     display: none;
   }
 
@@ -158,19 +160,20 @@ const menuOpen = ref(false)
     font-weight: 600;
   }
 
-  .mobile-links :slotted(a) {
+  .mobile-links :slotted(a),
+  .mobile-links > a {
     padding: 14px 0;
     border-bottom: 1px solid var(--rule);
     color: inherit;
     text-decoration: none;
   }
 
-  .mobile-links :slotted(a:last-child) {
+  .mobile-links > a:last-child {
     border-bottom: 0;
   }
 }
 
-/* 360px 小手機：品牌＋履歷＋選單擠不下，收一點間距 */
+/* 360px 小手機：字標縮小一點，留空間給選單 */
 @media (max-width: 400px) {
   .mark {
     width: 112px;

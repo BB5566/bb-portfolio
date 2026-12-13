@@ -9,7 +9,7 @@ class Project extends Model
 {
     protected $fillable = [
         'category_id', 'slug', 'title', 'cover_image_url', 'preview_media_url',
-        'description', 'technologies', 'features', 'case_study', 'project_link', 'github_link', 'sort_order', 'is_published',
+        'description', 'technologies', 'features', 'case_study', 'showcase', 'project_link', 'github_link', 'sort_order', 'is_published',
     ];
 
     protected $casts = [
@@ -17,6 +17,7 @@ class Project extends Model
         'technologies' => 'array',
         'features' => 'array',
         'case_study' => 'array',
+        'showcase' => 'array',
     ];
 
     protected static function booted()

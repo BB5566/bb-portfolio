@@ -594,35 +594,50 @@ const handleCommand = (command: string) => {
   overflow-y: auto;
 }
 
-/* Dark theme scrollbar */
-.admin-main::-webkit-scrollbar {
-  width: 10px;
+/* Dark theme scrollbar：標準寫法，舊版 Safari 才走 -webkit- 備援 */
+.admin-main {
+  scrollbar-color: var(--titanium) var(--bg);
 }
 
-.admin-main::-webkit-scrollbar-track {
-  background: var(--bg);
+.sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--titanium) transparent;
 }
 
-.admin-main::-webkit-scrollbar-thumb {
-  background: var(--titanium);
-  border-radius: 0;
-}
+@supports not (scrollbar-color: auto) {
+  .sidebar-nav {
+    scrollbar-width: auto;
+  }
 
-.admin-main::-webkit-scrollbar-thumb:hover {
-  background: var(--volt);
-}
+  .admin-main::-webkit-scrollbar {
+    width: 10px;
+  }
 
-.sidebar-nav::-webkit-scrollbar {
-  width: 6px;
-}
+  .admin-main::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
 
-.sidebar-nav::-webkit-scrollbar-track {
-  background: transparent;
-}
+  .admin-main::-webkit-scrollbar-thumb {
+    background: var(--titanium);
+    border-radius: 0;
+  }
 
-.sidebar-nav::-webkit-scrollbar-thumb {
-  background: var(--titanium);
-  border-radius: 0;
+  .admin-main::-webkit-scrollbar-thumb:hover {
+    background: var(--volt);
+  }
+
+  .sidebar-nav::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-thumb {
+    background: var(--titanium);
+    border-radius: 0;
+  }
 }
 
 /* 頁面過渡 */

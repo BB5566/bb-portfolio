@@ -21,7 +21,7 @@ final class ProjectShareController extends Controller
     private const SITE = 'https://bb-made.com';
 
     // 分享圖 public/og/{slug}.jpg 的版號：重出圖片就換，前端 src/utils/shareImage.ts 也要一起換（邊緣快取一天）
-    private const OG_VERSION = '20261111a';
+    private const OG_VERSION = '20261213a';
 
     public function __invoke(string $key): Response
     {

@@ -46,6 +46,21 @@ describe('ProofHero', () => {
     await wrapper.find('.btn.quick').trigger('click')
     expect(wrapper.emitted('quick')).toHaveLength(1)
   })
+
+  it('自介依句號與分號分段，手機可逐段閱讀', () => {
+    const wrapper = mount(ProofHero, {
+      props: {
+        name: 'Bob Tsou',
+        copy: { ...copy, pitch: '第一句；第二句。第三句。' },
+        stats: []
+      }
+    })
+    expect(wrapper.findAll('.pitch-part').map((part) => part.text())).toEqual([
+      '第一句；',
+      '第二句。',
+      '第三句。'
+    ])
+  })
 })
 
 describe('splitClaimLine', () => {

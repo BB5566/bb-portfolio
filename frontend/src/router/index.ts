@@ -15,6 +15,19 @@ NProgress.configure({
   minimum: 0.3
 })
 
+/** 每 100 毫秒檢查一次，條件成立或過了 3 秒就結束；回傳條件最後有沒有成立 */
+function waitFor(check: () => boolean, timeoutMs = 3000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const start = Date.now()
+    const tick = () => {
+      if (check()) return resolve(true)
+      if (Date.now() - start > timeoutMs) return resolve(false)
+      setTimeout(tick, 100)
+    }
+    tick()
+  })
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -39,7 +52,7 @@ const router = createRouter({
       path: '/projects/:id',
       name: 'ProjectDetail',
       component: () => import('@/views/ProjectDetail.vue'),
-      meta: { paper: true, transition: 'scale' }
+      meta: { paper: true, transition: 'sheet' }
     },
     ...adminRoutes,
     // 404 Not Found - 必須放在最後
@@ -50,14 +63,18 @@ const router = createRouter({
       meta: { paper: true }
     }
   ],
-  scrollBehavior(to, _from, _savedPosition) {
-    if (to.hash) {
-      return {
-        el: to.hash,
-        behavior: 'smooth'
-      }
+  // 作品資料是進頁面後才抓的，一開始頁面很短、#works 也還不存在，
+  // 所以「上一頁回到原位」和「/#works」都要等內容出來再捲
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) {
+      const tallEnough = () => document.documentElement.scrollHeight >= savedPosition.top + window.innerHeight
+      return waitFor(tallEnough).then(() => savedPosition)
     }
-    return { top: 0, behavior: 'smooth' }
+    if (to.hash) {
+      const exists = () => document.querySelector(to.hash) !== null
+      return waitFor(exists).then((found) => (found ? { el: to.hash, behavior: 'smooth' } : { top: 0 }))
+    }
+    return { top: 0 }
   }
 })
 

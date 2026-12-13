@@ -24,6 +24,19 @@
       </li>
     </ol>
 
+    <div class="chat__prompts" role="group" aria-label="快捷提問">
+      <button
+        v-for="q in QUICK_QUESTIONS"
+        :key="q"
+        type="button"
+        class="chat__prompt"
+        :disabled="pending"
+        @click="askQuick(q)"
+      >
+        {{ q }}
+      </button>
+    </div>
+
     <form class="chat__composer" @submit.prevent="send">
       <input
         v-model="draft"
@@ -73,10 +86,25 @@ const displayName = computed(
   () => profileStore.profile?.display_name || profileStore.profile?.name || 'Bob Tsou'
 )
 
-/** 假資料回應：從既有 API 資料組出答案，不憑空編造 */
+const QUICK_QUESTIONS = ['前端代表作？', 'AI 開發流程？', '最近的新作品？', '怎麼聯絡？']
+
+/** 假資料回應：從既有 API 資料與公開實績組出答案，不憑空編造 */
 function mockReply(question: string): string {
   const q = question.toLowerCase()
   const profile = profileStore.profile
+
+  if (/代表作|最佳|前端|成果|成效/.test(q)) {
+    return '官網首頁從 .NET Razor 改版為 Vue 3＋Nuxt 4 靜態生成（本機量測 2 MB→79 KB），也維護供 2,100+ 所學校使用的教學平台前端與地端 AI 內容產線（單次改圖 66 秒→約 9 秒）。'
+  }
+
+  if (/ai|流程|協作|審|agent|claude/.test(q)) {
+    return '我以 AI coding 工具為主力開發，但規格、架構、測試與程式審查由我主導，並會對照資料流、測試斷言與實際畫面逐條驗證，不在主頁直接寫入未查證的數字。'
+  }
+
+  if (/最近|新作品|圈速|rc|mood/.test(q)) {
+    const count = projectStore.publishedProjects.length || profile?.projects_delivered || 16
+    return `最近剛把「山硬地圈速簿」與「MoodCanvas」的視覺與手機操作補齊，目前共有 ${count} 件公開作品。開 Finder 視窗或回主站作品區都能直接試用！`
+  }
 
   if (/技能|會什麼|skill|技術|stack/.test(q)) {
     const skills = profileStore.skillsByCategory
@@ -145,6 +173,12 @@ const send = async () => {
   } finally {
     pending.value = false
   }
+}
+
+const askQuick = (question: string) => {
+  if (pending.value) return
+  draft.value = question
+  void send()
 }
 
 watch(
@@ -297,7 +331,33 @@ onUnmounted(() => {
   }
 }
 
-/* === 輸入列 === */
+/* === 快捷提問晶片與輸入列 === */
+.chat__prompts {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.5rem 1.1rem 0;
+}
+
+.chat__prompt {
+  padding: 0.3rem 0.65rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--os-chrome-border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.chat__prompt:hover:not(:disabled) {
+  border-color: var(--volt);
+  color: var(--text);
+  background: rgba(225, 193, 110, 0.12);
+}
+
 .chat__composer {
   flex-shrink: 0;
   display: flex;

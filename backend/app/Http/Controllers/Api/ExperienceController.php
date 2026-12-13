@@ -7,6 +7,7 @@ use App\Http\Resources\ExperienceResource;
 use App\Models\Experience;
 use App\Services\CacheService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ExperienceController extends Controller
 {
@@ -150,15 +151,12 @@ class ExperienceController extends Controller
             'items.*.sort_order' => 'required|integer',
         ]);
 
-        // 批次更新排序：使用 upsert 一次完成，避免 N+1 DB 查詢
-        Experience::upsert(
-            array_map(fn ($item) => [
-                'id' => $item['id'],
-                'sort_order' => $item['sort_order'],
-            ], $validated['items']),
-            ['id'],
-            ['sort_order']
-        );
+        // 逐筆更新排序；不用 upsert，避免 MySQL strict 模式補不齊 NOT NULL 欄位
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['items'] as $item) {
+                Experience::whereKey($item['id'])->update(['sort_order' => $item['sort_order']]);
+            }
+        });
 
         // 清除快取
         CacheService::clearFor('experiences');

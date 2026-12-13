@@ -29,21 +29,7 @@ app.use(createPinia())
 app.use(router)
 app.use(head)
 
-// 延遲載入 Particles — 使用 requestIdleCallback 避免阻塞首屏渲染
-// 手機版桌布不畫粒子（DesktopShell 用靜態桌布），所以手機與 prefers-reduced-motion 都不載這 50KB
-const wantsParticles =
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-  !window.matchMedia('(max-width: 768px)').matches
-if (wantsParticles) {
-  const loadParticles = () => {
-    import('./plugins/particles-lazy').then((m) => app.use(m.default))
-  }
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(loadParticles, { timeout: 3000 })
-  } else {
-    setTimeout(loadParticles, 300)
-  }
-}
+// 粒子（tsparticles）只有 /os 的桌布用，改由 DesktopShell 要畫桌布時才載入
 
 // 註冊 Plugins
 const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID || ''

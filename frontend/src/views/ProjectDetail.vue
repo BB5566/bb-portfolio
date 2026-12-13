@@ -2,8 +2,7 @@
   <!-- 作品頁：跟首頁同一套印刷打樣風格，一件作品是一張打樣 -->
   <div class="proof-page">
     <ProofTopbar :resume-url="RESUME_URL">
-      <!-- 手機寬度放不下，收進選單（頁尾還有一顆） -->
-      <RouterLink class="hide-sm" :to="{ name: 'home', hash: '#works' }">← 全部作品</RouterLink>
+      <RouterLink :to="{ name: 'home', hash: '#works' }">← 全部作品</RouterLink>
     </ProofTopbar>
 
     <main v-if="project" id="main-content" class="detail">
@@ -56,7 +55,15 @@
           </div>
         </dl>
 
-        <figure v-if="getHeroImage(project)" class="cover">
+        <!-- 有操作短片就放短片（首格靜態圖先佔位），沒有就放封面 -->
+        <figure v-if="project.preview_media_url" class="cover">
+          <LoopVideo
+            :src="project.preview_media_url"
+            :poster="project.preview_media_url.replace(/\.mp4(\?.*)?$/, '-poster.webp$1')"
+            :label="`${project.title} 操作畫面`"
+          />
+        </figure>
+        <figure v-else-if="getHeroImage(project)" class="cover">
           <img
             :src="getHeroImage(project) ?? undefined"
             :alt="`${project.title} 成果圖`"
@@ -66,7 +73,8 @@
           />
         </figure>
 
-        <div class="grid">
+        <!-- 有場景的作品，做了什麼／技術改放頁尾的作品資訊卡 -->
+        <div v-if="!showcase" class="grid">
           <section v-if="project.features?.length" class="block">
             <h2>做了什麼</h2>
             <ul class="features">
@@ -98,27 +106,113 @@
             :after-label="comparePair.after.caption ?? '改版後'"
           />
         </section>
+      </ProofFrame>
 
-        <section v-if="shots.length" class="block">
-          <h2>截圖</h2>
-          <div class="shots">
+      <!-- 遊戲介紹頁的排法：一段一段的場景，專色色場跟紙色交錯 -->
+      <ProofScenes
+        v-if="showcase"
+        :scenes="showcase.scenes"
+        :spot="showcase.spot"
+        :compare="project.case_study?.compare"
+        @zoom="openLightbox"
+      />
+
+      <!-- 創作歷程：草稿、線稿、配色依序排開，在紙上，點了放大 -->
+      <section v-if="processShots.length" class="wrap process" aria-labelledby="process-title">
+        <h2 id="process-title">創作歷程</h2>
+        <ol class="process-list">
+          <li
+            v-for="(image, index) in processShots"
+            :key="image.id"
+            :style="{ '--tilt': `${TILTS[(index + 2) % TILTS.length]}deg` }"
+          >
             <button
-              v-for="(image, index) in shots"
-              :key="image.id"
               type="button"
-              class="shot"
-              :aria-label="`放大 ${project.title} 截圖 ${index + 1}`"
-              @click="openLightbox(index)"
+              class="print shot"
+              :aria-label="`放大：${shotCaption(image.caption)}`"
+              @click="openLightbox(sceneZoom.length + index)"
             >
               <img
                 :src="getFullImageUrl(image.image_url)"
-                :alt="image.caption || `${project.title} 截圖 ${index + 1}`"
+                :alt="shotCaption(image.caption)"
                 loading="lazy"
+                decoding="async"
               />
+              <span class="print-label">{{ shotCaption(image.caption) }}</span>
             </button>
-          </div>
-        </section>
-      </ProofFrame>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 截圖：印成樣張，點了放大。3 張以上才鋪墨色桌面，張數少就留在紙上，不把空桌面放大給人看 -->
+      <section
+        v-if="shots.length"
+        class="shots-band"
+        :class="{ 'ink-band': shots.length >= 3 }"
+        aria-labelledby="shots-title"
+      >
+        <div class="wrap">
+          <h2 id="shots-title">{{ shotsTitle }}</h2>
+          <!-- 設計作品的圖就是作品本身：兩欄放大、照原比例，只微微歪 -->
+          <ul class="shots" :class="{ single: shots.length === 1, large: isDesign }">
+            <li
+              v-for="(image, index) in shots"
+              :key="image.id"
+              :style="{
+                '--tilt': `${(TILTS[index % TILTS.length] ?? 0) * (isDesign ? 0.35 : 1)}deg`
+              }"
+            >
+              <button
+                type="button"
+                class="print shot"
+                :aria-label="`放大：${image.caption || `${project.title} 截圖 ${index + 1}`}`"
+                @click="openLightbox(sceneZoom.length + processShots.length + index)"
+              >
+                <img
+                  :src="getFullImageUrl(image.image_url)"
+                  :alt="image.caption || `${project.title} 截圖 ${index + 1}`"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span v-if="image.caption" class="print-label">{{ image.caption }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 作品資訊卡＋這一頁的段落捷徑 -->
+      <ProofSpec
+        v-if="showcase"
+        :project="project"
+        :spot="showcase.spot"
+        :spot-name="showcase.spot_name"
+        :scenes="showcase.scenes"
+        :has-shots="shots.length > 0"
+      >
+        <template #links>
+          <a
+            v-if="project.project_link"
+            :href="project.project_link"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn primary"
+            @click="trackProjectLinkClick(project.id, 'demo')"
+          >
+            看線上版 ↗
+          </a>
+          <a
+            v-if="project.github_link"
+            :href="project.github_link"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn"
+            @click="trackProjectLinkClick(project.id, 'github')"
+          >
+            原始碼 ↗
+          </a>
+        </template>
+      </ProofSpec>
 
       <!-- 上一件／下一件：照首頁的作品順序 -->
       <nav v-if="prevProject || nextProject" class="wrap pager" aria-label="上一件與下一件作品">
@@ -137,9 +231,10 @@
         <h2 id="related-title">其他作品</h2>
         <div class="related-grid">
           <RouterLink
-            v-for="p in relatedProjects"
+            v-for="(p, i) in relatedProjects"
             :key="p.id"
-            class="related-card"
+            class="related-card print"
+            :style="{ '--tilt': `${TILTS[(i + 3) % TILTS.length]}deg` }"
             :to="projectRoute(p)"
           >
             <span class="thumb">
@@ -189,7 +284,7 @@
               ‹
             </button>
             <button
-              v-if="lightboxIndex < shots.length - 1"
+              v-if="lightboxIndex < lightboxItems.length - 1"
               type="button"
               class="lb-btn lb-next"
               aria-label="下一張圖片"
@@ -198,14 +293,17 @@
               ›
             </button>
             <img
-              v-if="shots[lightboxIndex]"
-              :src="getFullImageUrl(shots[lightboxIndex]?.image_url)"
-              :alt="shots[lightboxIndex]?.caption || `${project.title} 放大圖 ${lightboxIndex + 1}`"
+              v-if="lightboxItems[lightboxIndex]"
+              :src="getFullImageUrl(lightboxItems[lightboxIndex]?.image_url)"
+              :alt="
+                lightboxItems[lightboxIndex]?.caption ||
+                `${project.title} 放大圖 ${lightboxIndex + 1}`
+              "
               class="lb-image"
               @click.stop
             />
             <div class="lb-counter" aria-live="polite">
-              {{ lightboxIndex + 1 }} / {{ shots.length }}
+              {{ lightboxIndex + 1 }} / {{ lightboxItems.length }}
             </div>
           </div>
         </Transition>
@@ -251,12 +349,19 @@ import BeforeAfter from '@/components/BeforeAfter.vue'
 import ProofFrame from '@/components/proof/ProofFrame.vue'
 import ProofTopbar from '@/components/proof/ProofTopbar.vue'
 import { RESUME_URL } from '@/components/proof/resume'
+import { isProcessShot, shotCaption } from '@/components/proof/wall'
+import LoopVideo from '@/components/proof/LoopVideo.vue'
+import ProofScenes from '@/components/proof/ProofScenes.vue'
+import ProofSpec from '@/components/proof/ProofSpec.vue'
 
 const route = useRoute()
 const router = useRouter()
 const projectStore = useProjectStore()
 const { setPageMeta, generateProjectSchema, insertSchema } = useSEO()
 const { trackProjectView, trackProjectLinkClick } = useGtag()
+
+// 樣張歪的角度：固定值，每次進來長得一樣（跟首頁作品牆同一組）
+const TILTS = [-1.6, 1.2, -0.8, 1.8, -1.2, 0.9]
 
 const loading = ref(true)
 const showLightbox = ref(false)
@@ -271,6 +376,11 @@ const project = computed(() => {
   const key = projectParam.value
   return projectStore.publishedProjects.find((p) => p.slug === key || String(p.id) === key)
 })
+
+// 有寫場景才換成遊戲介紹頁的排法；只有專色（給首頁精選用）的作品維持原本排法
+const showcase = computed(() =>
+  project.value?.showcase?.scenes?.length ? project.value.showcase : null
+)
 
 const lede = computed(() => {
   const p = project.value
@@ -287,13 +397,45 @@ const nextProject = computed(() =>
   projectIndex.value === -1 ? undefined : projectStore.publishedProjects[projectIndex.value + 1]
 )
 
-// 專案截圖：照 sort_order 排，封面已在上方顯示就不重複
-const shots = computed(() => {
+// 專案圖片：照 sort_order 排，封面已在上方顯示就不重複
+const gallery = computed(() => {
   const galleries = [...(project.value?.galleries ?? [])].sort(
     (a, b) => a.sort_order - b.sort_order
   )
   const cover = project.value?.cover_image_url
-  return cover ? galleries.filter((g) => g.image_url !== cover) : galleries.slice(1)
+  // 場景已經用過的圖、改版前後滑桿裡的圖，下面的畫面區不再重複
+  const sceneImages = new Set(showcase.value?.scenes.map((s) => s.image).filter(Boolean))
+  if (showcase.value && comparePair.value) {
+    sceneImages.add(comparePair.value.before.image_url)
+    sceneImages.add(comparePair.value.after.image_url)
+  }
+  const rest = (cover ? galleries.filter((g) => g.image_url !== cover) : galleries.slice(1)).filter(
+    (g) => !sceneImages.has(g.image_url)
+  )
+  // 過程稿排前面，燈箱照「創作歷程 → 成品畫面」的順序往下翻
+  return [
+    ...rest.filter((g) => isProcessShot(g.caption)),
+    ...rest.filter((g) => !isProcessShot(g.caption))
+  ]
+})
+// 燈箱照頁面由上往下的順序翻：場景圖 → 創作歷程 → 畫面
+const sceneZoom = computed(() =>
+  (showcase.value?.scenes ?? [])
+    .filter((s) => s.image)
+    .map((s) => ({ image_url: s.image as string, caption: s.alt ?? s.heading }))
+)
+const lightboxItems = computed<{ image_url: string; caption?: string | null }[]>(() => [
+  ...sceneZoom.value,
+  ...gallery.value
+])
+const processShots = computed(() => gallery.value.filter((g) => isProcessShot(g.caption)))
+const shots = computed(() => gallery.value.filter((g) => !isProcessShot(g.caption)))
+const isDesign = computed(() => project.value?.category?.slug === 'design')
+// 全是架構圖就叫架構圖，不說成品
+const shotsTitle = computed(() => {
+  if (shots.value.every((g) => g.caption?.startsWith('架構圖'))) return '架構圖'
+  if (processShots.value.length) return '成品與應用'
+  return shots.value.length >= 3 ? '成品畫面' : '畫面'
 })
 
 // 相關專案（同分類）
@@ -370,7 +512,7 @@ const prevImage = () => {
 }
 
 const nextImage = () => {
-  if (lightboxIndex.value < shots.value.length - 1) {
+  if (lightboxIndex.value < lightboxItems.value.length - 1) {
     lightboxIndex.value++
   }
 }
@@ -643,32 +785,134 @@ h1 {
   margin-top: 48px;
 }
 
+.shots-band {
+  margin-top: 48px;
+  padding: 64px 0 80px;
+}
+
+/* 張數少、留在紙上：跟上方內容接著排，不用整條色帶的留白 */
+.shots-band:not(.ink-band) {
+  margin-top: 0;
+  padding-top: 24px;
+}
+
+.shots-band h2 {
+  margin: 0 0 32px;
+  font-size: var(--fs-h2);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+/* 每張照原比例印，高度一致、寬度跟著圖走，排不下就換行 */
 .shots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 40px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .shot {
-  display: block;
-  padding: 0;
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: #e9e2d4;
   cursor: zoom-in;
 }
 
 .shot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.4s var(--ease);
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 280px;
+  object-fit: contain;
+  background: var(--rule);
 }
 
-.shot:hover img {
-  transform: scale(1.03);
+.shots.single .shot img {
+  height: min(460px, 60vh);
+}
+
+/* 設計作品：兩欄大圖，照原比例，樣張外框跟著圖走 */
+.shots.large {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 48px 40px;
+}
+
+.shots.large li {
+  justify-self: center;
+  max-width: 100%;
+}
+
+.shots.large .shot img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 72vh;
+}
+
+.shot .print-label {
+  max-width: 36em;
+}
+
+/* ── 創作歷程：一列排開，箭頭接起來；手機可以左右滑 ── */
+.process {
+  margin-top: 56px;
+}
+
+.process h2 {
+  margin: 0 0 28px;
+  font-size: var(--fs-h2);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.process-list {
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
+  margin: 0;
+  padding: 12px 4px 20px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.process-list li {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+}
+
+/* 每張之間一個箭頭，表示前後順序 */
+.process-list li + li::before {
+  content: '→';
+  position: absolute;
+  top: 120px;
+  left: -36px;
+  color: var(--accent-ink);
+  font-size: var(--fs-lead);
+  font-weight: 900;
+}
+
+.process .shot img {
+  height: 240px;
+}
+
+@media (max-width: 640px) {
+  .process .shot img {
+    height: 200px;
+  }
+
+  .process-list {
+    gap: 40px;
+  }
+
+  .process-list li + li::before {
+    top: 100px;
+    left: -30px;
+  }
 }
 
 /* ── 上一件／下一件 ── */
@@ -729,27 +973,14 @@ h1 {
 
 .related-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  padding-top: 10px;
 }
 
 .related-card {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: #fff;
-  color: inherit;
-  text-decoration: none;
-  transition:
-    transform 0.25s var(--ease),
-    box-shadow 0.25s var(--ease);
-}
-
-.related-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(21, 22, 26, 0.12);
 }
 
 .thumb {
@@ -768,7 +999,7 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 16px 18px;
+  padding: 12px 6px 16px;
 }
 
 .r-body strong {
@@ -869,7 +1100,7 @@ h1 {
   }
 
   .related-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -880,6 +1111,51 @@ h1 {
 
   .sheet {
     padding-top: 22px; /* 手機的頁碼移到左上，留位置給它 */
+  }
+
+  /* 手機：截圖一張一列，寬度撐滿，高度跟著比例 */
+  .shots-band {
+    padding: 52px 0 60px;
+  }
+
+  /* 手機：兩欄，圖撐滿欄寬；只有一張時撐滿整行 */
+  .shots {
+    gap: 28px 14px;
+  }
+
+  .shots li {
+    width: calc(50% - 7px);
+  }
+
+  .shots.single li {
+    width: 100%;
+  }
+
+  .shots .shot {
+    width: 100%;
+    padding: 5px 5px 0;
+  }
+
+  .shots .shot img,
+  .shots.single .shot img {
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+  }
+
+  .shots .print-label {
+    padding: 6px 1px 8px;
+    font-size: var(--fs-small);
+  }
+
+  /* 手機：設計作品一張一列，撐滿寬度 */
+  .shots.large {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .shots.large li {
+    width: 100%;
   }
 }
 

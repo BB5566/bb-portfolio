@@ -267,15 +267,12 @@ class ProjectController extends Controller
             'items.*.sort_order' => 'required|integer|min:0',
         ]);
 
-        // 批次更新排序：使用 upsert 一次完成，避免 N+1 DB 查詢
-        Project::upsert(
-            array_map(fn ($item) => [
-                'id' => $item['id'],
-                'sort_order' => $item['sort_order'],
-            ], $validated['items']),
-            ['id'],
-            ['sort_order']
-        );
+        // 逐筆更新排序；不用 upsert，避免 MySQL strict 模式補不齊 NOT NULL 欄位
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['items'] as $item) {
+                Project::whereKey($item['id'])->update(['sort_order' => $item['sort_order']]);
+            }
+        });
 
         // 清除快取
         CacheService::clearFor('projects');

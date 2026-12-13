@@ -22,7 +22,8 @@
           <i></i>
           <i></i>
         </span>
-        BB MADE · 打樣 · 2026 · CMYK
+        <span class="slug-text">BB MADE · 打樣 · 2026 · CMYK</span>
+        <span class="slug-text-sm">打樣 2026</span>
       </span>
       <span class="reg reg-tl" aria-hidden="true"></span>
       <span class="reg reg-br" aria-hidden="true"></span>
@@ -31,7 +32,7 @@
         <b>C M Y K</b>
       </span>
 
-      <!-- 大標佔滿版心；頭像縮成一張貼在第二行行尾的小樣 -->
+      <!-- 大標佔滿版心；頭像與姓名職稱排成一組，桌機與手機邏輯一致 -->
       <div class="head">
         <h1 id="proof-claim" class="claim">
           <span
@@ -49,41 +50,44 @@
             </span>
           </span>
         </h1>
-
-        <div class="portrait pr" style="--i: 3">
-          <div class="frame" :class="{ ready: halftoneReady }">
-            <img
-              ref="avatarEl"
-              src="/avatar.webp?v=4"
-              :alt="`${name} 像素自畫像`"
-              width="480"
-              height="480"
-              @load="renderHalftone"
-            />
-            <span class="halftone" aria-hidden="true">
-              <canvas
-                v-for="plate in PLATES"
-                :key="plate"
-                :ref="(el) => setCanvas(plate, el)"
-                :class="['plate', plate]"
-              ></canvas>
-            </span>
-          </div>
-          <span class="reg" aria-hidden="true"></span>
-        </div>
       </div>
 
       <div class="copy">
-        <p class="who pr" style="--i: 3">{{ name }} — {{ copy.who }}</p>
-        <p v-if="copy.pitch" class="pitch pr" style="--i: 4">{{ copy.pitch }}</p>
-        <div class="ctas pr" style="--i: 5">
-          <a class="btn primary" href="#works">看作品 ↓</a>
-          <button type="button" class="btn quick" @click="emit('quick')">60 秒看重點</button>
+        <div class="intro">
+          <div class="portrait pr" style="--i: 3">
+            <div class="frame" :class="{ ready: halftoneReady }">
+              <img
+                ref="avatarEl"
+                src="/avatar.webp?v=20261213a"
+                :alt="`${name} 像素自畫像`"
+                width="480"
+                height="480"
+                @load="renderHalftone"
+              />
+              <span class="halftone" aria-hidden="true">
+                <canvas
+                  v-for="plate in PLATES"
+                  :key="plate"
+                  :ref="(el) => setCanvas(plate, el)"
+                  :class="['plate', plate]"
+                ></canvas>
+              </span>
+            </div>
+            <span class="reg" aria-hidden="true"></span>
+          </div>
+          <p class="who pr" style="--i: 3">{{ name }} — {{ copy.who }}</p>
+          <div class="ctas pr" style="--i: 5">
+            <a class="btn primary" href="#works">看作品 ↓</a>
+            <button type="button" class="btn quick" @click="emit('quick')">60 秒看重點</button>
+          </div>
         </div>
+        <p v-if="copy.pitch" class="pitch pr" style="--i: 4">
+          <span v-for="(part, i) in pitchParts" :key="i" class="pitch-part">{{ part }}</span>
+        </p>
         <p class="how pr" style="--i: 6">{{ copy.how }}</p>
       </div>
 
-      <!-- 手機排在 who 下面、頭像上面，不用捲就看得到 -->
+      <!-- 手機排在按鈕下面、自介上面，不用捲就看得到 -->
       <ul v-if="stats.length" class="stats pr" style="--i: 7" aria-label="亮點數字">
         <li v-for="s in stats" :key="s.value">
           <b>{{ s.value }}</b>
@@ -119,6 +123,13 @@ const emit = defineEmits<{ quick: [] }>()
 const PLATES: PlateName[] = ['k', 'c', 'm', 'y']
 
 const claimLines = computed(() => props.copy.claim_lines.map(splitClaimLine))
+
+// 手機把自介依句號、分號分段；桌機仍維持同一段文字
+const pitchParts = computed(() => {
+  const pitch = props.copy.pitch?.trim()
+  if (!pitch) return []
+  return (pitch.match(/[^。；]+[。；]?/g) ?? [pitch]).map((part) => part.trim()).filter(Boolean)
+})
 
 // ── 四色網點頭像 ──
 const avatarEl = ref<HTMLImageElement>()
@@ -191,7 +202,7 @@ onBeforeUnmount(() => {
 .proof-hero {
   --mis: 0;
   position: relative;
-  padding: 44px 0 56px;
+  padding: 28px 0 32px;
 }
 
 /* 開場先錯開；對準時 --mis 由 1 滑到 0 */
@@ -207,6 +218,12 @@ onBeforeUnmount(() => {
   [data-intro='run'] .pr {
     animation: proof-print 0.6s var(--ease) both;
     animation-delay: calc(0.1s + var(--i, 0) * 60ms);
+  }
+
+  /* 自我介紹這段是手機首屏最大的內容（Lighthouse 的 LCP 元素）：只往上滑、不淡入，
+     第一格就看得到，不用等排第 4 個的淡入（render delay 量到 1.9～2.5 秒） */
+  [data-intro='run'] .pitch.pr {
+    animation-name: proof-rise;
   }
 
   [data-intro='run'] .plate.c {
@@ -227,6 +244,15 @@ onBeforeUnmount(() => {
   }
   to {
     opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes proof-rise {
+  from {
+    transform: translateY(8px);
+  }
+  to {
     transform: none;
   }
 }
@@ -291,25 +317,25 @@ onBeforeUnmount(() => {
   }
 }
 
-/* ── 版面：大標一整列 → 身分＋按鈕 → 三個數字 → 自介。
+/* ── 版面：大標一整列 → 身分緊接按鈕 → 三個數字 → 自介。
    筆電的可視高度只有 650～800，按鈕與數字要排在自介前面才進得了第一屏 ── */
 .grid {
   display: grid;
   grid-template-columns: 7fr 5fr;
   grid-template-areas:
     'head head'
-    'who ctas'
+    'intro intro'
     'stats stats'
     'pitch how';
-  gap: 20px 64px;
+  gap: 10px 64px;
   align-items: start;
 }
 
 .head {
   grid-area: head;
   position: relative;
-  /* 大標字級：寬度剛好排滿版心，矮螢幕再照高度縮（頭像與錯位都用這個 em） */
-  font-size: clamp(44px, min(11.2vw, 18svh), 160px);
+  /* 大標字級：寬度剛好排滿版心，矮螢幕再照高度縮（色版錯位用這個 em） */
+  font-size: clamp(44px, min(11.2vw, 17svh), 152px);
 }
 /* 自介那幾段直接當格線的子項，手機才能重排順序 */
 .copy {
@@ -329,6 +355,11 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 14px;
   align-items: center;
+}
+
+/* 手機用的精簡版次標籤，桌機只顯示完整印刷標記 */
+.slug-text-sm {
+  display: none;
 }
 
 .swatch {
@@ -437,10 +468,10 @@ onBeforeUnmount(() => {
   font-family: var(--serif);
   font-size: 1em;
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1.25;
   letter-spacing: 0;
   margin-bottom: 0;
-  font-feature-settings: 'palt' 1;
+  font-feature-settings: 'palt' 1, 'halt' 1, 'chws' 1;
   position: relative;
   isolation: isolate;
 }
@@ -492,9 +523,16 @@ onBeforeUnmount(() => {
   visibility: hidden;
 }
 
+/* 頭像、身分與按鈕放在同一列、緊接在姓名後面，不再被推到版心最右側 */
+.intro {
+  grid-area: intro;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 32px;
+  min-width: 0;
+}
 .who {
-  grid-area: who;
-  align-self: center;
   margin: 0;
   font-size: var(--fs-lead);
   font-weight: 700;
@@ -502,16 +540,19 @@ onBeforeUnmount(() => {
 }
 .pitch {
   grid-area: pitch;
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-size: var(--fs-lead);
   line-height: 1.8;
   max-width: 32em;
   color: var(--ink);
   text-wrap: pretty;
 }
+.pitch-part {
+  display: inline;
+}
 .how {
   grid-area: how;
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-size: var(--fs-body);
   line-height: 1.7;
   max-width: 34em;
@@ -521,8 +562,6 @@ onBeforeUnmount(() => {
 }
 
 .ctas {
-  grid-area: ctas;
-  justify-self: end;
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
@@ -549,17 +588,19 @@ onBeforeUnmount(() => {
 .btn.ghost {
   border-color: var(--rule);
 }
+/* 次要行動：白底＋墨色外框，對比夠、看得出可點，但仍是黑底「看作品」的配角 */
 .btn.quick {
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
 }
 
-/* ── 頭像：網點畫好後蓋掉原圖。桌機貼在大標第二行行尾（那一行最短，右邊有空） ── */
+/* ── 頭像：網點畫好後蓋掉原圖。跟姓名職稱排成一組，桌機與手機邏輯一致 ── */
 .portrait {
-  position: absolute;
-  right: 0;
-  top: 1.02em;
-  width: 1.25em;
+  position: relative;
+  flex: 0 0 auto;
+  width: 56px;
 }
 .portrait .reg {
   right: -9px;
@@ -571,6 +612,20 @@ onBeforeUnmount(() => {
   overflow: hidden;
   position: relative;
   background: #f7f3ec;
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .portrait:hover .frame {
+    transform: translateY(-2px) scale(1.05) rotate(-2deg);
+    box-shadow: 0 8px 18px rgb(21 22 26 / 0.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
 }
 .frame img {
   display: block;
@@ -595,7 +650,7 @@ onBeforeUnmount(() => {
   grid-area: stats;
   list-style: none;
   margin: 0;
-  padding: 16px 0 0;
+  padding: 10px 0 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 32px;
@@ -613,16 +668,46 @@ onBeforeUnmount(() => {
 }
 .stats span {
   display: block;
-  font-size: var(--fs-ui);
-  color: var(--ink-2);
+  font-size: var(--fs-body);
+  color: var(--ink);
+  line-height: 1.6;
   margin-top: 4px;
+}
+
+/* 桌機：大標與下方資訊多留一點距離；自介與上方拉開，短螢幕時落在首屏折線下方，避免被切半行 */
+@media (min-width: 901px) {
+  .intro {
+    margin-top: 6px;
+    gap: 10px 16px;
+  }
+  /* 頭像與姓名靠緊成一組，按鈕再拉開一點，才不會被讀成同一段 */
+  .ctas {
+    margin-left: 16px;
+  }
+  /* 兩顆按鈕加大點擊熱區，避免主要行動被看成姓名旁的標籤 */
+  .ctas .btn {
+    justify-content: center;
+    min-width: 140px;
+  }
+  .stats {
+    padding-top: 4px;
+  }
+  /* 三個數字之間加細直線，像打樣單上一格一格的檢查欄 */
+  .stats li + li {
+    border-left: 1px solid var(--rule);
+    padding-left: 32px;
+  }
+  .pitch,
+  .how {
+    margin-top: clamp(64px, 10svh, 112px);
+  }
 }
 
 @media (max-width: 900px) {
   .proof-hero {
     padding: 16px 0 48px;
   }
-  /* 單欄：大標 → 身分 → 三個數字 → 按鈕 → 自介 → 頭像 */
+  /* 單欄（641～900）：大標 → 小頭像＋身分＋按鈕 → 三個數字 → 自介；640 以下再重排 */
   .grid {
     display: flex;
     flex-direction: column;
@@ -642,33 +727,28 @@ onBeforeUnmount(() => {
     order: 1;
     font-size: clamp(34px, 11.2vw, 96px);
   }
-  .who {
+  .intro {
     order: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
     margin-top: 14px;
   }
   .stats {
     order: 3;
     margin-top: 16px;
   }
-  .ctas {
-    order: 4;
-    margin-top: 18px;
-  }
   .pitch {
-    order: 5;
+    order: 4;
     margin-top: 22px;
   }
   .how {
-    order: 6;
+    order: 5;
     margin-top: 14px;
   }
   .portrait {
-    order: 7;
-    position: relative;
-    top: auto;
-    right: auto;
-    width: 200px;
-    margin-top: 28px;
+    width: 56px;
+    align-self: flex-start;
   }
   .portrait .reg,
   .reg-tl,
@@ -680,32 +760,117 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 手機：三個數字直排、每格一條線；兩顆按鈕並排、一樣寬，留高度給數字 */
+/* 手機：小頭像貼在姓名左側；三個數字改成數字在上、說明在下的清單 */
 @media (max-width: 640px) {
+  .grid {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-areas:
+      'slug slug'
+      'claim claim'
+      'portrait who'
+      'ctas ctas'
+      'stats stats'
+      'pitch pitch'
+      'how how';
+    column-gap: 10px;
+    row-gap: 0;
+  }
+  .slug {
+    grid-area: slug;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  /* 手機只留色塊與精簡版次標籤，完整印刷標記不佔首屏高度 */
+  .slug-text {
+    display: none;
+  }
+  .slug-text-sm {
+    display: inline;
+  }
+  .claim {
+    grid-area: claim;
+  }
+  .portrait {
+    grid-area: portrait;
+    justify-self: start;
+    align-self: center;
+    width: 56px;
+    margin-top: 14px;
+  }
+  .intro {
+    display: contents;
+  }
+  /* 手機字級降一階，讓姓名與職稱在同一行讀完，也跟頭像垂直置中 */
+  .who {
+    grid-area: who;
+    align-self: center;
+    font-size: var(--fs-ui);
+    line-height: 1.5;
+    margin-top: 14px;
+  }
+  .ctas {
+    grid-area: ctas;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  /* 單欄三列：三項對齊，不會有第三項孤立在左下角 */
   .stats {
+    grid-area: stats;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 6px 0 0;
+    margin-top: 18px;
+  }
+  .pitch {
+    grid-area: pitch;
+    margin-top: 32px;
+    line-height: 1.85;
+  }
+  .pitch-part {
     display: block;
-    padding: 0;
+  }
+  .pitch-part + .pitch-part {
+    margin-top: 6px;
+  }
+  .how {
+    grid-area: how;
+    line-height: 1.8;
   }
   .stats li {
-    padding: 9px 0;
+    display: block;
+    min-width: 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--rule);
+  }
+  .stats li:last-child {
+    border-bottom: 0;
   }
   .stats b {
     font-size: var(--fs-h2);
+    /* 極窄螢幕（320）寧可折行，也不要撐出水平捲動 */
+    white-space: normal;
   }
+  /* 說明退一階灰、貼緊數字，讓數字先被看到；組與組之間再靠分隔線留白 */
   .stats span {
-    margin-top: 2px;
-    font-size: var(--fs-small);
-  }
-  .ctas {
-    flex-wrap: nowrap;
-    gap: 10px;
+    margin-top: 0;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--ink-2);
   }
   .ctas .btn {
-    flex: 1;
     justify-content: center;
-    padding: 0 10px;
     white-space: nowrap;
+  }
+  .ctas .btn.primary {
+    flex: 1;
+    padding: 0 12px;
+  }
+  .ctas .btn.quick {
+    flex: 0 0 auto;
+    padding: 0 14px;
   }
 }
 </style>

@@ -122,6 +122,24 @@ export interface ProjectCaseStudy {
   compare?: { label: string; before: number; after: number; unit: string } // 卡片上放拖曳比較
 }
 
+/** 作品頁的一段場景：一句標題、一段說明、一張圖（或對照條） */
+export interface ProjectScene {
+  heading: string
+  text: string
+  image?: string
+  width?: number
+  height?: number
+  alt?: string
+  figure?: 'compare' // 不放圖，改放 case_study.compare 的對照條
+}
+
+/** 作品頁的「遊戲介紹頁」排法：每件作品一個專色，內容一段一段的場景 */
+export interface ProjectShowcase {
+  spot: string // 專色色碼，墨色字放在上面要過 4.5:1
+  spot_name: string // 專色名稱，印在色票上
+  scenes: ProjectScene[]
+}
+
 export interface Project {
   id: number
   title: string
@@ -142,6 +160,7 @@ export interface Project {
   technologies?: string[] | null
   features?: string[] | null
   case_study?: ProjectCaseStudy | null
+  showcase?: ProjectShowcase | null
   is_featured?: boolean
   is_published: boolean
   sort_order: number

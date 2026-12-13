@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, getCurrentInstance, onMounted, onUnmounted, ref } from 'vue'
 import gsap from 'gsap'
 import { FileText, Folder, FileDown } from 'lucide-vue-next'
 import MenuBar from './MenuBar.vue'
@@ -76,9 +76,17 @@ import { useDesktopStore } from '@/stores/desktop'
 import { useProfileStore } from '@/stores/profile'
 import { useIsMobile } from '@/composables/useIsMobile'
 
-// tsparticles 為非同步註冊的全域元件，延後掛載避免首次解析不到
+// 桌布的粒子只有 /os 用得到：要畫桌布時才載入 tsparticles 並註冊，註冊完才掛桌布，首頁就不用下載這包
+const vueApp = getCurrentInstance()?.appContext.app
 const DesktopWallpaper = defineAsyncComponent({
-  loader: () => import('./DesktopWallpaper.vue'),
+  loader: async () => {
+    const [particles, wallpaper] = await Promise.all([
+      import('@/plugins/particles-lazy'),
+      import('./DesktopWallpaper.vue')
+    ])
+    if (vueApp) await particles.default.install(vueApp)
+    return wallpaper
+  },
   delay: 200
 })
 
