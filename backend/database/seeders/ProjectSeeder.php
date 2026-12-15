@@ -415,7 +415,7 @@ class ProjectSeeder extends Seeder
             ],
             [
                 'slug' => 'portfolio-os',
-                'preview_media_url' => '/media/os-loop.mp4?v=20261215a', // 操作短片（無頭 Chrome 錄正式站，首格靜態圖是同名 -poster.webp）
+                'preview_media_url' => '/media/os-loop.mp4?v=20261215b', // 操作短片（無頭 Chrome 錄正式站，首格靜態圖是同名 -poster.webp）
                 'title' => 'Portfolio OS（本站）',
                 'category_id' => $fullstack->id,
                 'cover_image_url' => '/covers/portfolio-os.webp',
@@ -477,7 +477,7 @@ class ProjectSeeder extends Seeder
             ],
             [
                 'slug' => 'rc-lapbook',
-                'preview_media_url' => '/media/rc-loop.mp4?v=20261215a', // 操作短片（無頭 Chrome 錄正式站，首格靜態圖是同名 -poster.webp）
+                'preview_media_url' => '/media/rc-loop.mp4?v=20261215b', // 操作短片（無頭 Chrome 錄正式站，首格靜態圖是同名 -poster.webp）
                 'title' => '山硬地圈速簿',
                 'category_id' => $fullstack->id,
                 'cover_image_url' => '/covers/rc-lapbook.webp?v=20261213a',
@@ -533,7 +533,7 @@ class ProjectSeeder extends Seeder
             ],
             [
                 'slug' => 'eat-at-fju',
-                'preview_media_url' => '/media/fju-loop.mp4?v=20261215a', // 操作短片（無頭 Chrome 錄正式站，首格靜態圖是同名 -poster.webp）
+                'preview_media_url' => '/media/fju-loop.mp4?v=20261215b', // 操作短片（無頭 Chrome 錄正式站，首格靜態圖是同名 -poster.webp）
                 'title' => '食在輔大',
                 'category_id' => $frontend->id,
                 'cover_image_url' => '/covers/eat-at-fju.webp?v=20261112g', // 2026-11-12 新版價目板風格
@@ -652,7 +652,7 @@ class ProjectSeeder extends Seeder
             ],
             [
                 'slug' => 'moodcanvas',
-                'preview_media_url' => '/media/mood-loop.mp4?v=20261215a', // 操作短片（無頭 Chrome 錄正式站：首頁範例、3D 翻轉與畫風選擇器）
+                'preview_media_url' => '/media/mood-loop.mp4?v=20261215b', // 操作短片（無頭 Chrome 錄正式站：首頁範例、3D 翻轉與畫風選擇器）
                 'title' => 'MoodCanvas',
                 'category_id' => $fullstack->id,
                 'cover_image_url' => '/covers/moodcanvas.webp?v=20261213a',
