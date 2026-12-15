@@ -4,6 +4,13 @@
     <ProofTopbar :resume-url="RESUME_URL" />
     <main id="main-content" class="missing">
       <div class="wrap">
+        <img
+          class="proof-illu"
+          src="/not-found-proof.webp"
+          width="520"
+          height="622"
+          alt="空白對位印刷打樣紙示意圖"
+        />
         <p class="code" aria-hidden="true">404</p>
         <p class="stamp" aria-hidden="true">缺頁</p>
         <h1>找不到這一頁</h1>
@@ -43,8 +50,15 @@ const goBack = () => {
 .missing {
   position: relative;
   z-index: 2;
-  padding: 12vh 0 0;
+  padding: 6vh 0 10vh;
   text-align: center;
+}
+
+.proof-illu {
+  display: block;
+  width: min(220px, 54vw);
+  height: auto;
+  margin: 0 auto 12px;
 }
 
 .code {
@@ -80,6 +94,7 @@ h1 {
 
 .desc {
   margin: 10px 0 26px;
+  font-size: var(--fs-body);
   color: var(--ink-2);
 }
 
